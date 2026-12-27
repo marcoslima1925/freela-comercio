@@ -1,114 +1,106 @@
-
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#5526c9">
+<meta name="description" content="Freela Comércio conecta consumidores, fornecedores e revendedores.">
 <title>Freela Comércio</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f7f5fc;color:#261b3b}
-header{background:#5526c9;color:white;padding:22px 16px;border-radius:0 0 22px 22px}
-.logo{font-size:25px;font-weight:bold}
-header p{font-size:13px}
-.search{width:100%;padding:14px;border:0;border-radius:12px;margin-top:12px;font-size:15px}
-main{padding:16px;max-width:900px;margin:auto}
-.banner{background:#e9e0ff;padding:22px;border-radius:18px;margin-top:10px}
-.banner h2{margin:0;color:#5526c9}
-.banner p{font-size:14px}
-h3{margin-top:25px}
-.categories{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.category{background:white;padding:14px 5px;border-radius:13px;text-align:center;font-size:12px}
-.category span{display:block;font-size:25px;margin-bottom:7px}
-.products{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.product{background:white;padding:12px;border-radius:15px}
-.photo{background:#f0eaff;border-radius:12px;padding:20px;text-align:center;font-size:42px}
-.product h4{margin:10px 0 5px}
-.price{color:#5526c9;font-weight:bold}
-button{background:#5526c9;color:white;border:0;border-radius:9px;padding:11px;width:100%;font-weight:bold}
-.cart{position:fixed;bottom:0;background:white;padding:13px;width:100%;box-shadow:0 0 12px #ddd}
-.cart button{background:#159b63}
-@media(min-width:650px){.products{grid-template-columns:repeat(4,1fr)}}
+:root{--purple:#5526c9;--purple2:#7846ed;--ink:#261b3b;--muted:#706980;--line:#ebe6f5;--bg:#f7f5fc;--green:#16885b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,sans-serif}
+header{background:linear-gradient(130deg,#4217a7,var(--purple2));color:#fff;padding:22px 16px 24px}
+.top,main{max-width:980px;margin:auto}.topline{display:flex;justify-content:space-between;align-items:center;gap:12px}.logo{font-size:22px;font-weight:900}.tag{font-size:11px;background:#ffffff24;padding:7px 10px;border-radius:30px}
+header h1{font-size:27px;line-height:1.12;margin:22px 0 8px}header p{font-size:14px;line-height:1.5;color:#eee8ff;margin:0;max-width:600px}
+main{padding:16px 16px 100px}.notice{background:#fff8e9;border:1px solid #f0ddb2;color:#76552a;padding:12px 14px;border-radius:13px;font-size:12px;line-height:1.5;margin:0 0 15px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}.tab{border:1px solid var(--line);background:#fff;color:var(--purple);padding:13px 7px;border-radius:12px;font-weight:800}.tab.active{background:var(--purple);color:white}
+.panel{display:none}.panel.active{display:block}.intro{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}.intro h2{font-size:19px;margin:0 0 7px}.intro p{font-size:13px;line-height:1.5;color:var(--muted);margin:0}
+.search,input,select,textarea{width:100%;padding:13px;border:1px solid #ded8eb;border-radius:10px;background:#fff;font-size:14px;color:var(--ink);margin:6px 0}
+.categories{display:flex;gap:8px;overflow:auto;padding:8px 0 12px}.category{white-space:nowrap;border:0;border-radius:30px;padding:9px 13px;background:#ebe5fa;color:var(--purple);font-weight:700}.category.active{background:var(--purple);color:#fff}
+.products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.product{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px;min-width:0}.emoji{background:#f1ecfb;border-radius:11px;text-align:center;padding:18px;font-size:38px}.product h3{font-size:14px;margin:10px 0 4px}.product p{font-size:11px;color:var(--muted);margin:4px 0}.price{font-weight:900;color:var(--purple);font-size:17px;margin:9px 0}
+button.primary,.product button{border:0;background:var(--purple);color:white;padding:12px;border-radius:10px;font-weight:800;width:100%;margin-top:8px}.product button{font-size:12px;padding:10px}
+.cart,.form-card,.steps{background:#fff;border:1px solid var(--line);border-radius:15px;padding:15px;margin-top:16px}.cart h2,.form-card h2,.steps h2{font-size:18px;margin:0 0 10px}.cartline{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}.qty button{width:27px;height:27px;border:0;border-radius:7px;background:#eee8fa;color:var(--purple);font-weight:bold}.total{font-size:20px;font-weight:900;color:var(--purple);margin:13px 0}
+label{font-size:12px;font-weight:700;display:block;margin-top:9px}.help{font-size:11px;color:var(--muted);line-height:1.5}.result{display:none;background:#f1ecfb;border-radius:10px;padding:12px;margin-top:12px;font-size:13px;line-height:1.5;white-space:pre-wrap}
+.steps ol{padding-left:20px;line-height:1.7;font-size:13px;color:var(--muted)}footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
+@media(min-width:650px){.products{grid-template-columns:repeat(3,minmax(0,1fr))}.tabs{max-width:600px}.tab{padding:14px}}
 </style>
 </head>
 <body>
-
-<header>
-<div class="logo">🛒 FREELA COMÉRCIO</div>
-<p>Suas lojas favoritas em um só lugar!</p>
-<input class="search" id="search" placeholder="O que você está procurando?" oninput="buscar()">
-</header>
-
+<header><div class="top">
+<div class="topline"><div class="logo">🛒 FREELA COMÉRCIO</div><span class="tag">ECOSSISTEMA FREELA BRASIL</span></div>
+<h1>Comprar, fornecer e revender em um só lugar.</h1>
+<p>Uma plataforma para aproximar consumidores, fabricantes, fornecedores, lojas e empreendedores.</p>
+</div></header>
 <main>
-<div class="banner">
-<h2>Bem-vindo ao Freela Comércio!</h2>
-<p>Encontre produtos, ofertas e lojas perto de você.</p>
-<strong>🛍️ Comprar ficou mais fácil!</strong>
-</div>
-
-<h3>📦 Categorias</h3>
-<div class="categories">
-<div class="category"><span>🥬</span>Hortifruti</div>
-<div class="category"><span>🥩</span>Açougue</div>
-<div class="category"><span>🥖</span>Padaria</div>
-<div class="category"><span>🥛</span>Laticínios</div>
-<div class="category"><span>🥤</span>Bebidas</div>
-<div class="category"><span>🍚</span>Mercearia</div>
-<div class="category"><span>🧹</span>Limpeza</div>
-<div class="category"><span>🧴</span>Higiene</div>
-</div>
-
-<h3>🔥 Produtos em destaque</h3>
+<div class="notice"><strong>Versão demonstrativa:</strong> os produtos, preços e formulários abaixo são exemplos. O carrinho e os resumos funcionam neste aparelho, mas ainda não há cadastro em servidor, envio de pedidos, estoque compartilhado, pagamento ou entrega reais.</div>
+<nav class="tabs" aria-label="Áreas do Freela Comércio">
+<button class="tab active" data-tab="comprar" onclick="openTab('comprar')">🛍️ Comprar</button>
+<button class="tab" data-tab="fornecedor" onclick="openTab('fornecedor')">🏭 Fornecedor</button>
+<button class="tab" data-tab="revendedor" onclick="openTab('revendedor')">🏪 Revendedor</button>
+</nav>
+<section class="panel active" id="comprar">
+<div class="intro"><h2>Encontre seus produtos</h2><p>Explore categorias e adicione itens ao carrinho. Os valores são ilustrativos e não representam ofertas de lojas reais.</p></div>
+<input class="search" id="search" placeholder="🔎 Pesquisar produto..." oninput="renderProducts()">
+<div class="categories" id="categories"></div>
 <div class="products" id="products"></div>
+<section class="cart"><h2>🛒 Meu carrinho</h2><div id="cartItems">Seu carrinho está vazio.</div><div class="total">Total: R$ <span id="total">0,00</span></div><button class="primary" onclick="makeOrder()">Gerar resumo do pedido</button><div class="result" id="orderResult"></div><p class="help">O resumo é apenas para conferência. Nenhum pedido será enviado a uma loja nesta versão.</p></section>
+</section>
+<section class="panel" id="fornecedor">
+<div class="intro"><h2>Área do fabricante e fornecedor</h2><p>Apresente sua empresa e os produtos que deseja disponibilizar para revendedores cadastrados no Freela Comércio.</p></div>
+<div class="steps"><h2>Como deverá funcionar</h2><ol><li>Fornecedor apresenta a empresa e comprova seus dados.</li><li>Equipe Freela analisa e aprova o cadastro.</li><li>Fornecedor publica catálogo, preços e condições comerciais.</li><li>Revendedores aprovados consultam os produtos e compram diretamente conforme o modelo contratado.</li></ol></div>
+<div class="form-card"><h2>Manifestar interesse como fornecedor</h2>
+<label>Nome da empresa</label><input id="supplierName" placeholder="Razão social ou nome comercial">
+<label>Nome do responsável</label><input id="supplierContact" placeholder="Nome completo">
+<label>E-mail ou telefone comercial</label><input id="supplierPhone" placeholder="Contato para retorno">
+<label>Cidade e estado</label><input id="supplierCity" placeholder="Ex.: Campinas - SP">
+<label>Tipo de produto</label><select id="supplierType"><option>Alimentos e bebidas</option><option>Higiene e limpeza</option><option>Casa e utilidades</option><option>Roupas e acessórios</option><option>Outros</option></select>
+<button class="primary" onclick="previewSupplier()">Preparar apresentação</button><div class="result" id="supplierResult"></div>
+<p class="help">Este formulário apenas prepara um resumo no aparelho. Não envia dados nem cria cadastro. Não informe documentos pessoais ou dados bancários aqui.</p>
+</div>
+</section>
+<section class="panel" id="revendedor">
+<div class="intro"><h2>Área do revendedor</h2><p>Monte sua loja, escolha produtos de fornecedores parceiros e acompanhe suas vendas em um só lugar — quando as integrações estiverem disponíveis.</p></div>
+<div class="steps"><h2>Jornada planejada do revendedor</h2><ol><li>Solicita acesso e informa sua atividade comercial.</li><li>Após aprovação, consulta o catálogo de fornecedores.</li><li>Escolhe produtos e define sua oferta de venda.</li><li>Recebe pedidos e acompanha pagamento e entrega pelas integrações habilitadas.</li></ol></div>
+<div class="form-card"><h2>Planejar minha loja</h2>
+<label>Nome da loja</label><input id="storeName" placeholder="Como sua loja será conhecida?">
+<label>Responsável</label><input id="storeOwner" placeholder="Seu nome">
+<label>Cidade e estado de atuação</label><input id="storeCity" placeholder="Ex.: Recife - PE">
+<label>Categoria principal</label><select id="storeType"><option>Alimentos e bebidas</option><option>Higiene e limpeza</option><option>Casa e utilidades</option><option>Variedades</option><option>Outra</option></select>
+<label>Como pretende vender?</label><select id="storeChannel"><option>Loja física</option><option>Internet e redes sociais</option><option>Entrega local</option><option>Mais de um canal</option></select>
+<button class="primary" onclick="previewStore()">Preparar plano da loja</button><div class="result" id="storeResult"></div>
+<p class="help">O plano é gerado localmente para você revisar. Não cria conta nem publica uma loja.</p>
+</div>
+</section>
 </main>
-
-<div class="cart">
-<button onclick="verCarrinho()">🛒 Carrinho: <span id="quantidade">0</span> produtos</button>
-</div>
-
+<footer>Freela Comércio · Uma solução do ecossistema Freela Brasil</footer>
 <script>
-const produtos=[
-["🍌","Banana prata","R$ 6,99"],
-["🥛","Leite integral","R$ 4,79"],
-["🥖","Pão francês","R$ 7,50"],
-["🍚","Arroz 5 kg","R$ 24,90"],
-["🥚","Ovos 12 unidades","R$ 10,99"],
-["🧃","Suco de laranja","R$ 8,49"],
-["🍅","Tomate","R$ 5,99"],
-["🧼","Detergente","R$ 2,79"]
+const products=[
+{name:"Arroz 5 kg",price:25.90,cat:"Mercearia",emoji:"🍚"},
+{name:"Feijão 1 kg",price:8.90,cat:"Mercearia",emoji:"🫘"},
+{name:"Açúcar 1 kg",price:5.49,cat:"Mercearia",emoji:"🍬"},
+{name:"Óleo 900 ml",price:7.99,cat:"Mercearia",emoji:"🫗"},
+{name:"Leite 1 litro",price:5.29,cat:"Laticínios",emoji:"🥛"},
+{name:"Queijo",price:12.90,cat:"Laticínios",emoji:"🧀"},
+{name:"Pão",price:9.90,cat:"Padaria",emoji:"🍞"},
+{name:"Bolo",price:18.90,cat:"Padaria",emoji:"🎂"},
+{name:"Maçã 1 kg",price:8.99,cat:"Hortifruti",emoji:"🍎"},
+{name:"Banana 1 kg",price:6.99,cat:"Hortifruti",emoji:"🍌"},
+{name:"Frango 1 kg",price:14.90,cat:"Carnes",emoji:"🍗"},
+{name:"Carne 1 kg",price:34.90,cat:"Carnes",emoji:"🥩"}
 ];
-
-let quantidade=0;
-
-function mostrar(lista){
-document.getElementById("products").innerHTML=
-lista.map(p=>`
-<div class="product">
-<div class="photo">${p[0]}</div>
-<h4>${p[1]}</h4>
-<p class="price">${p[2]}</p>
-<button onclick="adicionar()">Adicionar +</button>
-</div>
-`).join("");
-}
-
-function adicionar(){
-quantidade++;
-document.getElementById("quantidade").innerText=quantidade;
-}
-
-function buscar(){
-let termo=document.getElementById("search").value.toLowerCase();
-mostrar(produtos.filter(p=>p[1].toLowerCase().includes(termo)));
-}
-
-function verCarrinho(){
-alert("Você adicionou "+quantidade+" produtos ao carrinho!");
-}
-
-mostrar(produtos);
+let activeCategory="Todos",cart=[];
+const money=n=>n.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+function openTab(id){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===id));document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===id));}
+function renderCategories(){const names=["Todos",...new Set(products.map(p=>p.cat))];document.getElementById("categories").innerHTML=names.map(c=>'<button class="category '+(activeCategory===c?'active':'')+'" onclick="chooseCategory('+JSON.stringify(c)+')">'+c+'</button>').join("");}
+function chooseCategory(c){activeCategory=c;renderCategories();renderProducts();}
+function renderProducts(){const term=document.getElementById("search").value.toLocaleLowerCase("pt-BR");const list=products.filter(p=>(activeCategory==="Todos"||p.cat===activeCategory)&&p.name.toLocaleLowerCase("pt-BR").includes(term));document.getElementById("products").innerHTML=list.length?list.map(p=>'<article class="product"><div class="emoji">'+p.emoji+'</div><h3>'+p.name+'</h3><p>'+p.cat+' · preço ilustrativo</p><div class="price">R$ '+money(p.price)+'</div><button onclick="addToCart('+JSON.stringify(p.name)+')">Adicionar ao carrinho</button></article>').join(""):"Nenhum produto encontrado.";}
+function addToCart(name){const p=products.find(x=>x.name===name);if(!p)return;const item=cart.find(x=>x.name===name);if(item)item.qty++;else cart.push({name:p.name,price:p.price,qty:1});renderCart();}
+function changeQty(name,delta){const item=cart.find(x=>x.name===name);if(!item)return;item.qty+=delta;cart=cart.filter(x=>x.qty>0);renderCart();}
+function renderCart(){const el=document.getElementById("cartItems");el.innerHTML=cart.length?cart.map(p=>'<div class="cartline"><span>'+p.name+'<br>R$ '+money(p.price)+' cada</span><span class="qty"><button onclick="changeQty('+JSON.stringify(p.name)+',-1)">−</button> '+p.qty+' <button onclick="changeQty('+JSON.stringify(p.name)+',1)">+</button></span></div>').join(""):"Seu carrinho está vazio.";document.getElementById("total").textContent=money(cart.reduce((s,p)=>s+p.price*p.qty,0));}
+function makeOrder(){if(!cart.length){alert("Adicione pelo menos um produto.");return;}const total=cart.reduce((s,p)=>s+p.price*p.qty,0);const summary="RESUMO DEMONSTRATIVO — FREELA COMÉRCIO\n"+cart.map(p=>p.qty+" x "+p.name+" — R$ "+money(p.price*p.qty)).join("\n")+"\nTOTAL: R$ "+money(total)+"\n\nEste resumo não foi enviado a uma loja e não representa uma compra confirmada.";const el=document.getElementById("orderResult");el.style.display="block";el.textContent=summary;}
+function previewSupplier(){const vals=[["Empresa","supplierName"],["Responsável","supplierContact"],["Contato","supplierPhone"],["Cidade/UF","supplierCity"],["Categoria","supplierType"]].map(x=>x[0]+": "+(document.getElementById(x[1]).value.trim()||"Não informado"));const el=document.getElementById("supplierResult");el.style.display="block";el.textContent="APRESENTAÇÃO PARA REVISÃO\n"+vals.join("\n")+"\n\nRascunho local: ainda não enviado nem cadastrado.";}
+function previewStore(){const vals=[["Loja","storeName"],["Responsável","storeOwner"],["Cidade/UF","storeCity"],["Categoria","storeType"],["Canal de venda","storeChannel"]].map(x=>x[0]+": "+(document.getElementById(x[1]).value.trim()||"Não informado"));const el=document.getElementById("storeResult");el.style.display="block";el.textContent="PLANO INICIAL DA LOJA\n"+vals.join("\n")+"\n\nRascunho local: ainda não enviado nem publicado.";}
+renderCategories();renderProducts();renderCart();
 </script>
 </body>
 </html>
