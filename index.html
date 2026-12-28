@@ -79,6 +79,19 @@ label{font-size:12px;font-weight:750;display:block;margin-top:10px}.help{font-si
 <section class="panel" id="fornecedor">
 <div class="intro"><h2>Área do fabricante e fornecedor</h2><p>Apresente sua empresa e os produtos que deseja disponibilizar para revendedores cadastrados no Freela Comércio.</p></div>
 <div class="steps"><h2>Como deverá funcionar</h2><ol><li>Fornecedor apresenta a empresa e comprova seus dados.</li><li>Equipe Freela analisa e aprova o cadastro.</li><li>Fornecedor publica catálogo, preços e condições comerciais.</li><li>Revendedores aprovados consultam os produtos e compram diretamente conforme o modelo contratado.</li></ol></div>
+<div class="form-card" id="publishProductBox">
+<h2>📦 Cadastrar produto no catálogo</h2>
+<p class="help">Disponível para contas com perfil Fabricante ou Fornecedor aprovado. O produto será gravado no banco do Freela Comércio.</p>
+<label>Nome do produto</label><input id="productName" maxlength="160" placeholder="Ex.: Arroz tipo 1 — pacote 5 kg">
+<label>Descrição</label><textarea id="productDescription" rows="3" placeholder="Detalhes do produto, marca, medidas e condições"></textarea>
+<label>Categoria</label><input id="productCategory" maxlength="80" placeholder="Ex.: Mercearia">
+<label>Preço (R$)</label><input id="productPrice" type="number" min="0.01" step="0.01" placeholder="0,00">
+<label>Estoque inicial</label><input id="productStock" type="number" min="0" step="1" value="0">
+<label>SKU / código interno (opcional)</label><input id="productSku" maxlength="80" placeholder="Código do produto">
+<label>Link da imagem (opcional)</label><input id="productImage" type="url" placeholder="https://...">
+<button class="primary" onclick="publishFreelaProduct()">Publicar produto</button>
+<div class="result" id="publishProductResult"></div>
+</div>
 <div class="form-card"><h2>Manifestar interesse como fornecedor</h2>
 <label>Nome da empresa</label><input id="supplierName" placeholder="Razão social ou nome comercial">
 <label>Nome do responsável</label><input id="supplierContact" placeholder="Nome completo">
@@ -105,7 +118,7 @@ label{font-size:12px;font-weight:750;display:block;margin-top:10px}.help{font-si
 </main>
 <footer>Freela Comércio · Uma solução do ecossistema Freela Brasil</footer>
 <script>
-const products=[
+const demoProducts=[
 {name:"Arroz 5 kg",price:25.90,cat:"Mercearia",emoji:"🍚"},
 {name:"Feijão 1 kg",price:8.90,cat:"Mercearia",emoji:"🫘"},
 {name:"Açúcar 1 kg",price:5.49,cat:"Mercearia",emoji:"🍬"},
@@ -119,6 +132,7 @@ const products=[
 {name:"Frango 1 kg",price:14.90,cat:"Carnes",emoji:"🍗"},
 {name:"Carne 1 kg",price:34.90,cat:"Carnes",emoji:"🥩"}
 ];
+let products=[...demoProducts];
 let activeCategory="Todos",cart=loadSavedCart();
 function loadSavedCart(){try{const saved=JSON.parse(localStorage.getItem("freelaComercioCart")||"[]");return Array.isArray(saved)?saved.filter(x=>x&&typeof x.name==="string"&&Number.isFinite(x.price)&&Number.isFinite(x.qty)&&x.qty>0):[]}catch(e){return[]}}
 function saveCart(){try{localStorage.setItem("freelaComercioCart",JSON.stringify(cart))}catch(e){}}
@@ -127,7 +141,11 @@ const money=n=>n.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFraction
 function openTab(id){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===id));document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===id));}
 function renderCategories(){const names=["Todos",...new Set(products.map(p=>p.cat))];document.getElementById("categories").innerHTML=names.map(cat=>'<button class="category '+(activeCategory===cat?'active':'')+'" data-category="'+cat+'" onclick="chooseCategory(this.dataset.category)">'+cat+'</button>').join("");}
 function chooseCategory(c){activeCategory=c;renderCategories();renderProducts();}
-function renderProducts(){const term=document.getElementById("search").value.toLocaleLowerCase("pt-BR");const list=products.filter(p=>(activeCategory==="Todos"||p.cat===activeCategory)&&p.name.toLocaleLowerCase("pt-BR").includes(term));document.getElementById("products").innerHTML=list.length?list.map(p=>{const item=cart.find(x=>x.name===p.name);const qty=item?item.qty:0;const control=qty>0?'<div class="product-qty"><button data-name="'+p.name+'" onclick="changeQty(this.dataset.name,-1)" aria-label="Diminuir quantidade">−</button><strong>'+qty+'</strong><button data-name="'+p.name+'" onclick="changeQty(this.dataset.name,1)" aria-label="Aumentar quantidade">+</button></div>':'<button data-name="'+p.name+'" onclick="addToCart(this.dataset.name)">Adicionar ao carrinho</button>';return '<article class="product"><div class="emoji">'+p.emoji+'</div><h3>'+p.name+'</h3><p>'+p.cat+' · preço ilustrativo</p><div class="price">R$ '+money(p.price)+'</div>'+control+'</article>';}).join(""):"Nenhum produto encontrado.";}
+function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function renderProducts(){const term=document.getElementById("search").value.toLocaleLowerCase("pt-BR");const list=products.filter(p=>(activeCategory==="Todos"||p.cat===activeCategory)&&p.name.toLocaleLowerCase("pt-BR").includes(term));document.getElementById("products").innerHTML=list.length?list.map(p=>{const item=cart.find(x=>x.name===p.name);const qty=item?item.qty:0;const safeName=escapeHtml(p.name);const control=qty>0?'<div class="product-qty"><button data-name="'+safeName+'" onclick="changeQty(this.dataset.name,-1)" aria-label="Diminuir quantidade">−</button><strong>'+qty+'</strong><button data-name="'+safeName+'" onclick="changeQty(this.dataset.name,1)" aria-label="Aumentar quantidade">+</button></div>':'<button data-name="'+safeName+'" onclick="addToCart(this.dataset.name)">Adicionar ao carrinho</button>';const visual=p.image_url?'<img src="'+escapeHtml(p.image_url)+'" alt="'+safeName+'" loading="lazy" style="width:100%;height:104px;object-fit:contain;border-radius:11px;background:#f5f1fc">':'<div class="emoji">'+(p.emoji||"📦")+'</div>';return '<article class="product">'+visual+'<h3>'+safeName+'</h3><p>'+escapeHtml(p.cat)+' · '+(p.isDemo?'exemplo ilustrativo':'produto cadastrado')+'</p><div class="price">R$ '+money(p.price)+'</div>'+control+'</article>';}).join(""):"Nenhum produto encontrado.";}
+async function loadProductCatalog(){if(!freelaSupabase)return;const {data,error}=await freelaSupabase.from("products").select("id,name,description,category,price,stock_quantity,image_url,status").eq("status","active").order("created_at",{ascending:false});if(error){console.warn("Catálogo não carregado:",error.message);return;}const real=(data||[]).map(p=>({id:p.id,name:p.name,price:Number(p.price),cat:p.category,emoji:"📦",image_url:p.image_url,isDemo:false,stock_quantity:p.stock_quantity}));products=[...real,...demoProducts];renderCategories();renderProducts();}
+async function publishFreelaProduct(){const result=document.getElementById("publishProductResult");const show=(msg,bad=false)=>{result.style.display="block";result.textContent=msg;result.style.background=bad?"#fff0f0":"#f1ecfb";};if(!freelaSupabase||!freelaCurrentUser){show("Entre na sua conta antes de publicar.",true);return;}const {data:roles,error:roleError}=await freelaSupabase.from("user_roles").select("role,status").eq("user_id",freelaCurrentUser.id).in("role",["manufacturer","supplier"]).eq("status","active");if(roleError||!roles?.length){show("É necessário ter perfil Fabricante ou Fornecedor aprovado para publicar produtos.",true);return;}const name=document.getElementById("productName").value.trim(),description=document.getElementById("productDescription").value.trim(),category=document.getElementById("productCategory").value.trim(),price=Number(document.getElementById("productPrice").value),stock_quantity=Number(document.getElementById("productStock").value),sku=document.getElementById("productSku").value.trim(),image_url=document.getElementById("productImage").value.trim();if(name.length<2||!category||!Number.isFinite(price)||price<0||!Number.isInteger(stock_quantity)||stock_quantity<0){show("Confira nome, categoria, preço e estoque.",true);return;}if(image_url&&!/^https:\/\//i.test(image_url)){show("Use um endereço de imagem começando com https://.",true);return;}const {error}=await freelaSupabase.from("products").insert({owner_id:freelaCurrentUser.id,name,description,category,price,stock_quantity,sku:sku||null,image_url:image_url||null,status:"active"});if(error){show("Não foi possível publicar: "+error.message,true);return;}show("Produto publicado e salvo no catálogo do Freela Comércio.");["productName","productDescription","productCategory","productPrice","productSku","productImage"].forEach(id=>document.getElementById(id).value="");document.getElementById("productStock").value="0";await loadProductCatalog();}
+
 function addToCart(name){const p=products.find(x=>x.name===name);if(!p)return;const item=cart.find(x=>x.name===name);if(item)item.qty++;else cart.push({name:p.name,price:p.price,qty:1});saveCart();renderCart();renderProducts();cartFeedback(p.name+" adicionado ao carrinho.");}
 function changeQty(name,delta){const item=cart.find(x=>x.name===name);if(!item)return;item.qty+=delta;cart=cart.filter(x=>x.qty>0);saveCart();renderCart();renderProducts();cartFeedback("Carrinho atualizado.");}
 function renderCart(){const el=document.getElementById("cartItems");el.innerHTML=cart.length?cart.map(p=>'<div class="cartline"><span>'+p.name+'<br>R$ '+money(p.price)+' cada</span><span class="qty"><button data-name="'+p.name+'" onclick="changeQty(this.dataset.name,-1)" aria-label="Diminuir quantidade">−</button> '+p.qty+' <button data-name="'+p.name+'" onclick="changeQty(this.dataset.name,1)" aria-label="Aumentar quantidade">+</button></span></div>').join(""):"Seu carrinho está vazio.";document.getElementById("total").textContent=money(cart.reduce((s,p)=>s+p.price*p.qty,0));const count=cart.reduce((s,p)=>s+p.qty,0);const badge=document.getElementById("cartCount");if(badge)badge.textContent=count;}
@@ -152,6 +170,7 @@ async function setFreelaSession(session){
   if(!freelaCurrentUser)return;
   document.getElementById("accountIdentity").textContent="Conectado: "+(freelaCurrentUser.email||"conta Freela");
   await loadFreelaRoles();
+  await loadProductCatalog();
 }
 async function freelaSignUp(){
   if(!freelaSupabase){authMessage("O serviço de conta ainda não carregou. Atualize a página e tente novamente.",true);return;}
@@ -190,6 +209,7 @@ async function requestFreelaRole(){
 }
 initFreelaAuth();
 renderCategories();renderProducts();renderCart();
+loadProductCatalog();
 </script>
 </body>
 </html>
