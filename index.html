@@ -139,7 +139,7 @@ function initFreelaAuth(){
   if(!window.supabase){authMessage("Não foi possível carregar o serviço de conta. Atualize a página.",true);return;}
   freelaSupabase=window.supabase.createClient(FREELA_SUPABASE_URL,FREELA_SUPABASE_KEY);
   freelaSupabase.auth.getSession().then(({data,error})=>{if(error)authMessage(error.message,true);setFreelaSession(data.session);});
-  freelaSupabase.auth.onAuthStateChange((_event,session)=>setFreelaSession(session));
+  freelaSupabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>{void setFreelaSession(session);},0);});
 }
 async function setFreelaSession(session){
   freelaCurrentUser=session?.user||null;
@@ -150,6 +150,7 @@ async function setFreelaSession(session){
   await loadFreelaRoles();
 }
 async function freelaSignUp(){
+  if(!freelaSupabase){authMessage("O serviço de conta ainda não carregou. Atualize a página e tente novamente.",true);return;}
   const name=document.getElementById("authName").value.trim(),email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;
   if(!name||!email||password.length<6){authMessage("Informe seu nome, e-mail válido e senha com pelo menos 6 caracteres.",true);return;}
   const {data,error}=await freelaSupabase.auth.signUp({email,password,options:{data:{display_name:name}}});
@@ -158,20 +159,24 @@ async function freelaSignUp(){
   else authMessage("Cadastro iniciado. Confira seu e-mail para confirmar a conta. Depois volte e entre.");
 }
 async function freelaSignIn(){
+  if(!freelaSupabase){authMessage("O serviço de conta ainda não carregou. Atualize a página e tente novamente.",true);return;}
   const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;
   if(!email||!password){authMessage("Informe e-mail e senha.",true);return;}
   const {data,error}=await freelaSupabase.auth.signInWithPassword({email,password});
   if(error){authMessage(error.message,true);return;}
   authMessage("Acesso realizado com sucesso.");setFreelaSession(data.session);
 }
-async function freelaSignOut(){const {error}=await freelaSupabase.auth.signOut();if(error){authMessage(error.message,true);return;}setFreelaSession(null);authMessage("Você saiu da sua conta.");}
+async function freelaSignOut(){
+  if(!freelaSupabase){authMessage("O serviço de conta não está disponível. Atualize a página.",true);return;}const {error}=await freelaSupabase.auth.signOut();if(error){authMessage(error.message,true);return;}setFreelaSession(null);authMessage("Você saiu da sua conta.");}
 const roleNames={buyer:"Comprador",manufacturer:"Fabricante",supplier:"Fornecedor",reseller:"Revendedor",store_owner:"Lojista"};
 async function loadFreelaRoles(){
+  if(!freelaSupabase||!freelaCurrentUser){document.getElementById("myRoles").textContent="Entre na conta para consultar os perfis.";return;}
   const {data,error}=await freelaSupabase.from("user_roles").select("role,status").eq("user_id",freelaCurrentUser.id).order("requested_at");
   if(error){document.getElementById("myRoles").textContent="Não foi possível carregar os perfis: "+error.message;return;}
   document.getElementById("myRoles").innerHTML=(data||[]).map(r=>"<div style='padding:6px 0;border-bottom:1px solid #ebe6f5'>"+roleNames[r.role]+": <strong>"+({active:"Ativo",pending:"Em análise",rejected:"Não aprovado",suspended:"Suspenso"}[r.status]||r.status)+"</strong></div>").join("")||"Nenhum perfil encontrado.";
 }
 async function requestFreelaRole(){
+  if(!freelaSupabase||!freelaCurrentUser){authMessage("Entre na sua conta antes de solicitar outro perfil.",true);return;}
   const role=document.getElementById("roleChoice").value;
   const status=(role==="manufacturer"||role==="supplier")?"pending":"active";
   const {error}=await freelaSupabase.from("user_roles").insert({user_id:freelaCurrentUser.id,role,status});
