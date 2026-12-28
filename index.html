@@ -34,7 +34,7 @@ label{font-size:12px;font-weight:750;display:block;margin-top:10px}.help{font-si
 <p>Uma plataforma para aproximar consumidores, fabricantes, fornecedores, lojas e empreendedores.</p>
 </div></header>
 <main>
-<div class="notice"><strong>Etapa inicial:</strong> cadastro, entrada na conta e perfis já usam o Supabase. Produtos, preços e formulários comerciais ainda são exemplos; pedidos, estoque compartilhado, pagamentos e entregas reais ainda não estão integrados.</div>
+<div class="notice"><strong>Versão em implantação:</strong> contas, catálogo de fornecedores aprovados, estoque e solicitações de pedidos estão conectados ao Supabase. Itens demonstrativos são exemplos. Pagamentos e contratação/rastreamento de entregas ainda não são processados pelo aplicativo.</div>
 
 <section class="form-card" id="accountBox" style="margin-bottom:16px">
   <h2>🔐 Minha conta Freela</h2>
@@ -74,12 +74,18 @@ label{font-size:12px;font-weight:750;display:block;margin-top:10px}.help{font-si
 <input class="search" id="search" placeholder="🔎 Pesquisar produto..." oninput="renderProducts()">
 <div class="categories" id="categories"></div>
 <div class="products" id="products"></div>
-<section class="cart"><h2>🛒 Meu carrinho <span class="cart-count" id="cartCount">0</span></h2><p class="cart-feedback" id="cartFeedback" aria-live="polite"></p><div id="cartItems">Seu carrinho está vazio.</div><div class="total">Total: R$ <span id="total">0,00</span></div><button class="primary" onclick="makeOrder()">Solicitar pedido (sem pagamento)</button><div class="result" id="orderResult"></div><div id="myOrdersBox" class="steps"><h2>Meus pedidos</h2><div id="myOrders" class="help">Entre na conta para consultar pedidos.</div></div><p class="help">Solicitações reais de pedido ficam registradas para consulta. Esta etapa não cobra, não processa pagamentos e depende da confirmação do fornecedor.</p></section>
+<section class="cart"><h2>🛒 Meu carrinho <span class="cart-count" id="cartCount">0</span></h2><p class="cart-feedback" id="cartFeedback" aria-live="polite"></p><div id="cartItems">Seu carrinho está vazio.</div><div class="total">Total: R$ <span id="total">0,00</span></div>
+<div class="form-card" style="box-shadow:none;margin:12px 0"><h2>Dados para o fornecedor</h2>
+<label>Nome para contato</label><input id="deliveryName" autocomplete="name" placeholder="Seu nome completo">
+<label>Telefone / WhatsApp</label><input id="deliveryPhone" autocomplete="tel" placeholder="(00) 00000-0000">
+<label>Como deseja receber?</label><select id="deliveryMethod" onchange="toggleDeliveryAddress()"><option value="Entrega">Entrega</option><option value="Retirada">Retirada</option></select>
+<div id="deliveryAddressBox"><label>Endereço de entrega</label><textarea id="deliveryAddress" rows="2" autocomplete="street-address" placeholder="Rua, número, bairro, cidade e estado"></textarea></div></div>
+<button class="primary" onclick="makeOrder()">Enviar solicitação de pedido</button><div class="result" id="orderResult"></div><div id="myOrdersBox" class="steps"><h2>Meus pedidos</h2><div id="myOrders" class="help">Entre na conta para consultar pedidos.</div></div><p class="help">Solicitações reais de pedido ficam registradas para consulta. Esta etapa não cobra, não processa pagamentos e depende da confirmação do fornecedor.</p></section>
 </section>
 <section class="panel" id="fornecedor">
 <div class="intro"><h2>Área do fabricante e fornecedor</h2><p>Apresente sua empresa e os produtos que deseja disponibilizar para revendedores cadastrados no Freela Comércio.</p></div>
 <div class="steps"><h2>Como deverá funcionar</h2><ol><li>Fornecedor apresenta a empresa e comprova seus dados.</li><li>Equipe Freela analisa e aprova o cadastro.</li><li>Fornecedor publica catálogo, preços e condições comerciais.</li><li>Revendedores aprovados consultam os produtos e compram diretamente conforme o modelo contratado.</li></ol></div>
-<div class="form-card" id="myProductsBox"><h2>📋 Meus produtos e estoque</h2><div id="myProducts" class="help">Entre para consultar seus produtos.</div></div>
+<div class="form-card" id="myProductsBox"><h2>📋 Meus produtos e estoque</h2><div id="myProducts" class="help">Entre para consultar seus produtos.</div></div><div class="form-card" id="incomingOrdersBox"><h2>🧾 Pedidos recebidos</h2><div id="incomingOrders" class="help">Entre com uma conta de fornecedor aprovada para consultar pedidos.</div></div>
 <div class="form-card" id="publishProductBox">
 <h2>📦 Cadastrar produto no catálogo</h2>
 <p class="help">Disponível para contas com perfil Fabricante ou Fornecedor aprovado. O produto será gravado no banco do Freela Comércio.</p>
@@ -153,7 +159,36 @@ async function publishFreelaProduct(){const result=document.getElementById("publ
 function addToCart(name){const p=products.find(x=>x.name===name);if(!p)return;const item=cart.find(x=>x.name===name);if(item){item.qty++;if(p.id)item.product_id=p.id;}else cart.push({name:p.name,price:p.price,qty:1,product_id:p.id||null});saveCart();renderCart();renderProducts();cartFeedback(p.name+" adicionado ao carrinho.");}
 function changeQty(name,delta){const item=cart.find(x=>x.name===name);if(!item)return;item.qty+=delta;cart=cart.filter(x=>x.qty>0);saveCart();renderCart();renderProducts();cartFeedback("Carrinho atualizado.");}
 function renderCart(){const el=document.getElementById("cartItems");el.innerHTML=cart.length?cart.map(p=>'<div class="cartline"><span>'+p.name+'<br>R$ '+money(p.price)+' cada</span><span class="qty"><button data-name="'+p.name+'" onclick="changeQty(this.dataset.name,-1)" aria-label="Diminuir quantidade">−</button> '+p.qty+' <button data-name="'+p.name+'" onclick="changeQty(this.dataset.name,1)" aria-label="Aumentar quantidade">+</button></span></div>').join(""):"Seu carrinho está vazio.";document.getElementById("total").textContent=money(cart.reduce((s,p)=>s+p.price*p.qty,0));const count=cart.reduce((s,p)=>s+p.qty,0);const badge=document.getElementById("cartCount");if(badge)badge.textContent=count;}
-async function makeOrder(){const el=document.getElementById("orderResult");el.style.display="block";if(!cart.length){el.textContent="Adicione pelo menos um produto.";return;}if(!freelaSupabase||!freelaCurrentUser){el.textContent="Entre na sua conta para registrar uma solicitação de pedido.";return;}if(cart.some(p=>!p.product_id)){el.textContent="Seu carrinho contém produtos demonstrativos. Remova esses itens e adicione produtos reais publicados por um fornecedor para enviar uma solicitação.";return;}el.textContent="Enviando solicitação...";const {data,error}=await freelaSupabase.rpc("place_order_request",{p_items:cart.map(p=>({product_id:p.product_id,quantity:p.qty}))});if(error){el.textContent="Não foi possível registrar o pedido: "+error.message;return;}el.textContent="Solicitação registrada! Número: "+data+". Nenhum pagamento foi realizado. Aguarde a confirmação do fornecedor.";cart=[];saveCart();renderCart();renderProducts();await loadMyOrders();}
+function toggleDeliveryAddress(){const method=document.getElementById("deliveryMethod")?.value;const box=document.getElementById("deliveryAddressBox");if(box)box.style.display=method==="Retirada"?"none":"block";}
+async function makeOrder(){
+ const el=document.getElementById("orderResult");el.style.display="block";
+ if(!cart.length){el.textContent="Adicione pelo menos um produto.";return;}
+ if(!freelaSupabase||!freelaCurrentUser){el.textContent="Entre na sua conta para registrar uma solicitação de pedido.";return;}
+ if(cart.some(p=>!p.product_id)){el.textContent="Seu carrinho contém produtos demonstrativos. Remova os exemplos e adicione produtos reais publicados por um fornecedor aprovado.";return;}
+ const name=document.getElementById("deliveryName").value.trim(),phone=document.getElementById("deliveryPhone").value.trim(),method=document.getElementById("deliveryMethod").value,address=document.getElementById("deliveryAddress").value.trim();
+ if(!name||!phone||(method==="Entrega"&&!address)){el.textContent="Preencha nome, telefone e, se escolher entrega, o endereço.";return;}
+ el.textContent="Enviando solicitação...";
+ const {data,error}=await freelaSupabase.rpc("place_order_request",{p_items:cart.map(p=>({product_id:p.product_id,quantity:p.qty})),p_delivery:{name,phone,address,method}});
+ if(error){el.textContent="Não foi possível registrar o pedido: "+error.message;return;}
+ el.textContent="Solicitação registrada! Número: "+data+". Nenhum pagamento foi realizado. O fornecedor precisa confirmar o pedido.";
+ cart=[];saveCart();renderCart();renderProducts();await loadMyOrders();
+}
+async function loadSupplierOrders(){
+ const box=document.getElementById("incomingOrders");if(!box)return;
+ if(!freelaSupabase||!freelaCurrentUser){box.textContent="Entre com uma conta de fornecedor aprovada para consultar pedidos.";return;}
+ const {data:roles,error:roleError}=await freelaSupabase.from("user_roles").select("role,status").eq("user_id",freelaCurrentUser.id).in("role",["manufacturer","supplier"]).eq("status","active");
+ if(roleError||!roles?.length){box.textContent="Apenas Fabricantes ou Fornecedores aprovados recebem pedidos nesta área.";return;}
+ const {data,error}=await freelaSupabase.from("orders").select("id,status,total_amount,created_at,delivery_details,order_items!inner(product_name,quantity,line_total,seller_id)").eq("status","pending_supplier_confirmation").eq("order_items.seller_id",freelaCurrentUser.id).order("created_at",{ascending:false}).limit(30);
+ if(error){box.textContent="Não foi possível carregar os pedidos: "+error.message;return;}
+ box.innerHTML=(data||[]).length?(data||[]).map(o=>{const d=o.delivery_details||{};const items=(o.order_items||[]).map(i=>escapeHtml(i.product_name)+" × "+i.quantity).join(", ");return '<article style="padding:12px 0;border-bottom:1px solid #ebe6f5"><strong>Pedido '+escapeHtml(o.id.slice(0,8))+'</strong><p class="help">'+items+'</p><p class="help">Total: R$ '+money(Number(o.total_amount))+' · '+escapeHtml(d.method||"A combinar")+'</p><p class="help">Contato: '+escapeHtml(d.name||"")+' · '+escapeHtml(d.phone||"")+'</p><p class="help">Endereço: '+escapeHtml(d.address||"Retirada")+'</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="primary" data-id="'+o.id+'" onclick="respondToSupplierOrder(this.dataset.id,true)">Aceitar</button><button class="primary" data-id="'+o.id+'" style="background:#eee8fa;color:#5526c9" onclick="respondToSupplierOrder(this.dataset.id,false)">Recusar</button></div></article>';}).join(""):"Nenhum pedido aguardando resposta.";
+}
+async function respondToSupplierOrder(id,accept){
+ const box=document.getElementById("incomingOrders");if(box)box.textContent="Atualizando pedido...";
+ const {data,error}=await freelaSupabase.rpc("respond_to_order_request",{p_order_id:id,p_accept:accept});
+ if(error){if(box)box.textContent="Não foi possível atualizar o pedido: "+error.message;return;}
+ if(box)box.textContent=accept?"Pedido aceito e estoque atualizado.":"Pedido recusado.";
+ await loadSupplierOrders();await loadMyProducts();await loadProductCatalog();
+}
 async function loadMyOrders(){const box=document.getElementById("myOrders");if(!box)return;if(!freelaSupabase||!freelaCurrentUser){box.textContent="Entre na conta para consultar pedidos.";return;}const {data,error}=await freelaSupabase.from("orders").select("id,status,payment_status,total_amount,created_at,order_items(product_name,quantity,line_total)").order("created_at",{ascending:false}).limit(10);if(error){box.textContent="Não foi possível carregar pedidos: "+error.message;return;}box.innerHTML=(data||[]).length?(data||[]).map(o=>'<div style="padding:10px 0;border-bottom:1px solid #ebe6f5"><strong>Pedido '+escapeHtml(o.id.slice(0,8))+'</strong><br><span>'+escapeHtml(o.status)+' · pagamento: '+escapeHtml(o.payment_status)+'</span><br><span>R$ '+money(Number(o.total_amount))+'</span><br><small>'+((o.order_items||[]).map(i=>escapeHtml(i.product_name)+' × '+i.quantity).join(', ')||'Itens não disponíveis nesta visualização')+'</small></div>').join(""):"Nenhum pedido registrado ainda."}
 function previewSupplier(){const vals=[["Empresa","supplierName"],["Responsável","supplierContact"],["Contato","supplierPhone"],["Cidade/UF","supplierCity"],["Categoria","supplierType"]].map(x=>x[0]+": "+(document.getElementById(x[1]).value.trim()||"Não informado"));const el=document.getElementById("supplierResult");el.style.display="block";el.textContent="APRESENTAÇÃO PARA REVISÃO\n"+vals.join("\n")+"\n\nRascunho local: ainda não enviado nem cadastrado.";}
 function previewStore(){const vals=[["Loja","storeName"],["Responsável","storeOwner"],["Cidade/UF","storeCity"],["Categoria","storeType"],["Canal de venda","storeChannel"]].map(x=>x[0]+": "+(document.getElementById(x[1]).value.trim()||"Não informado"));const el=document.getElementById("storeResult");el.style.display="block";el.textContent="PLANO INICIAL DA LOJA\n"+vals.join("\n")+"\n\nRascunho local: ainda não enviado nem publicado.";}
@@ -178,6 +213,7 @@ async function setFreelaSession(session){
   await loadProductCatalog();
   await loadMyProducts();
   await loadMyOrders();
+  await loadSupplierOrders();
 }
 async function freelaSignUp(){
   if(!freelaSupabase){authMessage("O serviço de conta ainda não carregou. Atualize a página e tente novamente.",true);return;}
