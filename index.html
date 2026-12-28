@@ -24,6 +24,7 @@ label{font-size:12px;font-weight:700;display:block;margin-top:9px}.help{font-siz
 .steps ol{padding-left:20px;line-height:1.7;font-size:13px;color:var(--muted)}footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
 @media(min-width:650px){.products{grid-template-columns:repeat(3,minmax(0,1fr))}.tabs{max-width:600px}.tab{padding:14px}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <header><div class="top">
@@ -33,6 +34,35 @@ label{font-size:12px;font-weight:700;display:block;margin-top:9px}.help{font-siz
 </div></header>
 <main>
 <div class="notice"><strong>Versão demonstrativa:</strong> os produtos, preços e formulários abaixo são exemplos. O carrinho e os resumos funcionam neste aparelho, mas ainda não há cadastro em servidor, envio de pedidos, estoque compartilhado, pagamento ou entrega reais.</div>
+
+<section class="form-card" id="accountBox" style="margin-bottom:16px">
+  <h2>🔐 Minha conta Freela</h2>
+  <p class="help">Crie uma conta ou entre para salvar seu acesso. Toda conta começa como Comprador.</p>
+  <div id="authForms">
+    <label>Nome (para cadastro)</label><input id="authName" autocomplete="name" placeholder="Seu nome completo">
+    <label>E-mail</label><input id="authEmail" type="email" autocomplete="email" placeholder="voce@email.com">
+    <label>Senha (mínimo 6 caracteres)</label><input id="authPassword" type="password" autocomplete="new-password" placeholder="Crie sua senha">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button class="primary" onclick="freelaSignUp()">Criar conta</button>
+      <button class="primary" style="background:#eee8fa;color:#5526c9" onclick="freelaSignIn()">Entrar</button>
+    </div>
+  </div>
+  <div id="signedIn" style="display:none">
+    <p id="accountIdentity" class="help"></p>
+    <p><strong>Meus perfis</strong></p><div id="myRoles" class="help">Carregando...</div>
+    <label>Ativar outro perfil</label>
+    <select id="roleChoice">
+      <option value="manufacturer">Fabricante — exige verificação</option>
+      <option value="supplier">Fornecedor — exige verificação</option>
+      <option value="reseller">Revendedor</option>
+      <option value="store_owner">Lojista</option>
+    </select>
+    <button class="primary" onclick="requestFreelaRole()">Solicitar / ativar perfil</button>
+    <p class="help">Fabricantes e fornecedores ficam pendentes até a equipe verificar a empresa. Revendedor e lojista podem ser ativados diretamente nesta etapa inicial.</p>
+    <button class="primary" style="background:#eee8fa;color:#5526c9" onclick="freelaSignOut()">Sair da conta</button>
+  </div>
+  <div class="result" id="authMessage" style="display:block"></div>
+</section>
 <nav class="tabs" aria-label="Áreas do Freela Comércio">
 <button class="tab active" data-tab="comprar" onclick="openTab('comprar')">🛍️ Comprar</button>
 <button class="tab" data-tab="fornecedor" onclick="openTab('fornecedor')">🏭 Fornecedor</button>
@@ -100,6 +130,56 @@ function renderCart(){const el=document.getElementById("cartItems");el.innerHTML
 function makeOrder(){if(!cart.length){alert("Adicione pelo menos um produto.");return;}const total=cart.reduce((s,p)=>s+p.price*p.qty,0);const summary="RESUMO DEMONSTRATIVO — FREELA COMÉRCIO\n"+cart.map(p=>p.qty+" x "+p.name+" — R$ "+money(p.price*p.qty)).join("\n")+"\nTOTAL: R$ "+money(total)+"\n\nEste resumo não foi enviado a uma loja e não representa uma compra confirmada.";const el=document.getElementById("orderResult");el.style.display="block";el.textContent=summary;}
 function previewSupplier(){const vals=[["Empresa","supplierName"],["Responsável","supplierContact"],["Contato","supplierPhone"],["Cidade/UF","supplierCity"],["Categoria","supplierType"]].map(x=>x[0]+": "+(document.getElementById(x[1]).value.trim()||"Não informado"));const el=document.getElementById("supplierResult");el.style.display="block";el.textContent="APRESENTAÇÃO PARA REVISÃO\n"+vals.join("\n")+"\n\nRascunho local: ainda não enviado nem cadastrado.";}
 function previewStore(){const vals=[["Loja","storeName"],["Responsável","storeOwner"],["Cidade/UF","storeCity"],["Categoria","storeType"],["Canal de venda","storeChannel"]].map(x=>x[0]+": "+(document.getElementById(x[1]).value.trim()||"Não informado"));const el=document.getElementById("storeResult");el.style.display="block";el.textContent="PLANO INICIAL DA LOJA\n"+vals.join("\n")+"\n\nRascunho local: ainda não enviado nem publicado.";}
+
+const FREELA_SUPABASE_URL="https://tdzifmldxawkzmkpnwwc.supabase.co";
+const FREELA_SUPABASE_KEY="sb_publishable_T3Y2pmPDy_hehTFkQ3Nmow_FmZt1SUA";
+let freelaSupabase=null, freelaCurrentUser=null;
+function authMessage(message,isError=false){const el=document.getElementById("authMessage");el.style.display="block";el.textContent=message;el.style.background=isError?"#fff0f0":"#f1ecfb";el.style.color=isError?"#9b2424":"#33205c";}
+function initFreelaAuth(){
+  if(!window.supabase){authMessage("Não foi possível carregar o serviço de conta. Atualize a página.",true);return;}
+  freelaSupabase=window.supabase.createClient(FREELA_SUPABASE_URL,FREELA_SUPABASE_KEY);
+  freelaSupabase.auth.getSession().then(({data,error})=>{if(error)authMessage(error.message,true);setFreelaSession(data.session);});
+  freelaSupabase.auth.onAuthStateChange((_event,session)=>setFreelaSession(session));
+}
+async function setFreelaSession(session){
+  freelaCurrentUser=session?.user||null;
+  document.getElementById("authForms").style.display=freelaCurrentUser?"none":"block";
+  document.getElementById("signedIn").style.display=freelaCurrentUser?"block":"none";
+  if(!freelaCurrentUser)return;
+  document.getElementById("accountIdentity").textContent="Conectado: "+(freelaCurrentUser.email||"conta Freela");
+  await loadFreelaRoles();
+}
+async function freelaSignUp(){
+  const name=document.getElementById("authName").value.trim(),email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;
+  if(!name||!email||password.length<6){authMessage("Informe seu nome, e-mail válido e senha com pelo menos 6 caracteres.",true);return;}
+  const {data,error}=await freelaSupabase.auth.signUp({email,password,options:{data:{display_name:name}}});
+  if(error){authMessage(error.message,true);return;}
+  if(data.session){authMessage("Conta criada! Seu perfil Comprador já está ativo.");setFreelaSession(data.session);}
+  else authMessage("Cadastro iniciado. Confira seu e-mail para confirmar a conta. Depois volte e entre.");
+}
+async function freelaSignIn(){
+  const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;
+  if(!email||!password){authMessage("Informe e-mail e senha.",true);return;}
+  const {data,error}=await freelaSupabase.auth.signInWithPassword({email,password});
+  if(error){authMessage(error.message,true);return;}
+  authMessage("Acesso realizado com sucesso.");setFreelaSession(data.session);
+}
+async function freelaSignOut(){const {error}=await freelaSupabase.auth.signOut();if(error){authMessage(error.message,true);return;}setFreelaSession(null);authMessage("Você saiu da sua conta.");}
+const roleNames={buyer:"Comprador",manufacturer:"Fabricante",supplier:"Fornecedor",reseller:"Revendedor",store_owner:"Lojista"};
+async function loadFreelaRoles(){
+  const {data,error}=await freelaSupabase.from("user_roles").select("role,status").eq("user_id",freelaCurrentUser.id).order("requested_at");
+  if(error){document.getElementById("myRoles").textContent="Não foi possível carregar os perfis: "+error.message;return;}
+  document.getElementById("myRoles").innerHTML=(data||[]).map(r=>"<div style='padding:6px 0;border-bottom:1px solid #ebe6f5'>"+roleNames[r.role]+": <strong>"+({active:"Ativo",pending:"Em análise",rejected:"Não aprovado",suspended:"Suspenso"}[r.status]||r.status)+"</strong></div>").join("")||"Nenhum perfil encontrado.";
+}
+async function requestFreelaRole(){
+  const role=document.getElementById("roleChoice").value;
+  const status=(role==="manufacturer"||role==="supplier")?"pending":"active";
+  const {error}=await freelaSupabase.from("user_roles").insert({user_id:freelaCurrentUser.id,role,status});
+  if(error){if(error.code==="23505")authMessage("Você já possui esse perfil ou já solicitou a ativação.",true);else authMessage("Não foi possível solicitar o perfil: "+error.message,true);return;}
+  authMessage(status==="pending"?"Solicitação enviada. O perfil ficará pendente até a verificação da empresa.":"Perfil ativado com sucesso.");
+  await loadFreelaRoles();
+}
+initFreelaAuth();
 renderCategories();renderProducts();renderCart();
 </script>
 </body>
