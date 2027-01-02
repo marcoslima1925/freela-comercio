@@ -155,7 +155,11 @@ function changeQty(key,delta){const item=cart.find(x=>String(x.product_id||("dem
 function renderCart(){const el=document.getElementById("cartItems");el.innerHTML=cart.length?cart.map(p=>{const key=escapeHtml(String(p.product_id||("demo:"+p.name)));return '<div class="cartline"><span>'+escapeHtml(p.name)+'<br>R$ '+money(p.price)+' cada</span><span class="qty"><button data-key="'+key+'" onclick="changeQty(this.dataset.key,-1)" aria-label="Diminuir quantidade">−</button> '+p.qty+' <button data-key="'+key+'" onclick="changeQty(this.dataset.key,1)" aria-label="Aumentar quantidade">+</button></span></div>';}).join(""):"Seu carrinho está vazio.";document.getElementById("total").textContent=money(cart.reduce((s,p)=>s+p.price*p.qty,0));const count=cart.reduce((s,p)=>s+p.qty,0);const badge=document.getElementById("cartCount");if(badge)badge.textContent=count;}
 function toggleDeliveryAddress(){const method=document.getElementById("deliveryMethod")?.value;const box=document.getElementById("deliveryAddressBox");if(box)box.style.display=method==="Retirada"?"none":"block";}
 async function makeOrder(){
- const el=document.getElementById("orderResult");el.style.display="block";
+ const el=document.getElementById("orderResult");
+ const submitButton=Array.from(document.querySelectorAll("button")).find(button=>button.getAttribute("onclick")==="makeOrder()");
+ if(window.freelaOrderSubmitting)return;
+ if(!el)return;
+ el.style.display="block";
  if(!cart.length){el.textContent="Adicione pelo menos um produto.";return;}
  if(!freelaSupabase||!freelaCurrentUser){el.textContent="Entre na sua conta para registrar uma solicitação de pedido.";return;}
  if(cart.some(p=>!p.product_id)){el.textContent="Seu carrinho contém produtos demonstrativos. Remova os exemplos e adicione produtos reais publicados por um fornecedor aprovado.";return;}
@@ -164,11 +168,20 @@ async function makeOrder(){
  if(new Set(suppliers).size>1){el.textContent="Para evitar misturar fornecedores no mesmo pedido, finalize primeiro os produtos de uma única empresa. Depois faça outro pedido para o próximo fornecedor.";return;}
  const name=document.getElementById("deliveryName").value.trim(),phone=document.getElementById("deliveryPhone").value.trim(),method=document.getElementById("deliveryMethod").value,address=document.getElementById("deliveryAddress").value.trim();
  if(!name||!phone||(method==="Entrega"&&!address)){el.textContent="Preencha nome, telefone e, se escolher entrega, o endereço.";return;}
+ window.freelaOrderSubmitting=true;
+ if(submitButton){submitButton.disabled=true;submitButton.dataset.originalText=submitButton.textContent;submitButton.textContent="Enviando...";}
  el.textContent="Enviando solicitação...";
- const {data,error}=await freelaSupabase.rpc("place_order_request",{p_items:cart.map(p=>({product_id:p.product_id,quantity:p.qty})),p_delivery:{name,phone,address,method}});
- if(error){el.textContent="Não foi possível registrar o pedido: "+error.message;return;}
- el.textContent="Solicitação registrada! Número: "+data+". Nenhum pagamento foi realizado. O fornecedor precisa confirmar o pedido.";
- cart=[];saveCart();renderCart();renderProducts();await loadMyOrders();
+ try{
+  const {data,error}=await freelaSupabase.rpc("place_order_request",{p_items:cart.map(p=>({product_id:p.product_id,quantity:p.qty})),p_delivery:{name,phone,address,method}});
+  if(error)throw error;
+  el.textContent="Solicitação registrada! Número: "+data+". Nenhum pagamento foi realizado. O fornecedor precisa confirmar o pedido.";
+  cart=[];saveCart();renderCart();renderProducts();await loadMyOrders();
+ }catch(error){
+  el.textContent="Não foi possível registrar a solicitação. Verifique sua conexão e tente novamente. Detalhe: "+(error?.message||"erro inesperado");
+ }finally{
+  window.freelaOrderSubmitting=false;
+  if(submitButton){submitButton.disabled=false;submitButton.textContent=submitButton.dataset.originalText||"Enviar solicitação";}
+ }
 }
 async function loadSupplierOrders(){
  const box=document.getElementById("incomingOrders");if(!box)return;
